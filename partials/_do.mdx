@@ -13,6 +13,19 @@ You can use Cloud 66 to provision and deploy your code to servers (droplets) in 
 
 Private networking is enabled for all data centers that support it. This means that servers can communicate freely between each other on the same network without counting towards bandwidth costs.
 
+### Updating an existing DigitalOcean key
+
+Older DigitalOcean keys were connected with OAuth instead of a personal access token. DigitalOcean can stop accepting these, for example if the user who connected the key leaves your DigitalOcean team, and Cloud 66 will then ask you to re-authenticate. You'll also need to update a key if its personal access token expires or is deleted.
+
+To update the key, give it a new personal access token:
+
+1. Create a token as described above
+2. In Cloud 66, go to *Account Settings → Clouds & Integrations*
+3. Under *Cloud Keys*, click the edit (pencil) icon next to your DigitalOcean key. If the key shows *Not Authenticated*, you can click *Authorize Keys* instead
+4. Paste the token into the *Personal access token* field and click *Save*
+
+Edit the existing key rather than adding a new one, so every application that uses it picks up the new token. If DigitalOcean doesn't accept the token, the key isn't changed and you can try again.
+
 <PerProduct includes={['deploy']}>
     <Callout type="info" title="Support for Deploy v3">
         DigitalOcean is supported in Deploy v3. Please see the [Deploy v3 documentation](/deploy/getting-started/deploy-v2-vs-v3) for more information.
