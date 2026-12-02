@@ -33,7 +33,7 @@ Replication between different applications is not supported for MongoDB.
 
 ## How it works
 
-PostgreSQL logical replication starts with a schema and table copy instead of restoring a full server backup. Follow the [logical replication guide](/:product/:version?/databases/postgresql#upgrade-with-logical-replication) for setup and cutover.
+PostgreSQL logical replication starts with a schema and table copy instead of restoring a full server backup. Use it for a short-term database upgrade, not a long-term standby: after setup, changes to table and stored procedure definitions are not copied. For an ongoing read replica or failover standby, use streaming replication on the same PostgreSQL major version. Follow the [logical replication guide](/:product/:version?/databases/postgresql#upgrade-with-logical-replication) for setup and cutover.
 
 For backup-based replication, Cloud 66 takes these steps:
 

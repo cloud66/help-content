@@ -57,15 +57,23 @@ The top-level `postgresql: configuration:` form applies **only** to the group na
 Choose the replication mode according to what you need:
 
 - **Streaming** keeps a physical replica for availability or read traffic. The source and replica must run the same PostgreSQL major version. Use the same patch version where possible.
-- **Logical** copies table data and then replicates row changes. Use it to migrate between database groups, including across major versions. Both servers must run **PostgreSQL 10 or later**. You can skip major versions: for example, a PostgreSQL 19 replica can follow a PostgreSQL 17 source.
+- **Logical** copies table data and then replicates row changes. Use it as a short-term upgrade path between database groups, including across major versions. Both servers must run **PostgreSQL 10 or later**. You can skip major versions: for example, a PostgreSQL 19 replica can follow a PostgreSQL 17 source.
 
 The version floor is not a guarantee that every downgrade works. The older server must support the source schema and extensions. For a newer source and an older target, both servers also need patched PostgreSQL tools: 13.22+, 14.19+, 15.14+, 16.10+, 17.6+, or a later major version. PostgreSQL 10–12 cannot be downgrade targets.
+
+<Callout type="info" title="Use streaming replication for long-term replicas">
+Cloud 66 copies the schema when you set up logical replication. After that, PostgreSQL sends changes to table rows, not changes to their definitions. For example, an update to a customer’s address is replicated, but adding an address column is not. Creating or changing an index, view, function or stored procedure is not replicated either. Hold off on schema migrations until after the switch: if a row no longer fits the target table, replication can stop.
+
+PostgreSQL large objects are not replicated. If your application uses them, plan a separate transfer and verify it before switching. Sequence counters are not continuously mirrored either: generated ID values arrive with their rows, and Cloud 66 attempts to advance the counters when you disable replication. Check the operation log for sequence warnings before allowing writes on the new database.
+
+For an ongoing read replica or a failover standby, use streaming replication on the same major version instead. See [PostgreSQL’s logical replication restrictions](https://www.postgresql.org/docs/19/logical-replication-restrictions.html).
+</Callout>
 
 ### Upgrade with logical replication
 
 1. Create a separate, empty database group on the target version. If the dashboard asks you to update the PostgreSQL configuration template, run **Enable support for PostgreSQL logical replication** from **Application Updates** on the affected application. Save custom configuration settings first and reapply them afterwards: the update replaces the template.
 2. On the target server, open **Configure Replication**, select **Logical**, and choose the source. Plan for a restart of the source database. Cloud 66 recreates target databases that match the application database names, both during setup and on resync.
-3. Let the initial copy finish. Your application can keep writing to the source while the replica catches up. Avoid schema migrations during this time: logical replication copies row changes, not schema changes. Each application table needs a primary key or a usable replica identity.
+3. Let the initial copy finish. Your application can keep writing to the source while the replica catches up. Each application table needs a primary key or a usable replica identity.
 4. To switch, pause writes on the source and wait for the replica to catch up. Choose **Disable replication** on the target, not **Promote**. Check the operation log confirms the data is complete before pointing your application at the new database and resuming writes.
 
 Logical replication covers the application's main database and its Solid Cache, Solid Queue and Solid Cable databases, if present. It does not copy every database on the server. Use streaming replication for long-term replicas and cascading chains; a source cannot mix streaming and logical replicas.
