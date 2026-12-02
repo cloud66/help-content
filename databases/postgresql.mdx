@@ -54,18 +54,21 @@ The top-level `postgresql: configuration:` form applies **only** to the group na
 
 ## Replicating data between Postgres versions
 
-When you initiate replication between two Postgres databases on Cloud 66, we setup [streaming replication](https://wiki.postgresql.org/wiki/Streaming_Replication) between the master and replica servers. Streaming replication is based on [log shipping](https://www.postgresql.org/docs/current/warm-standby/) between servers, which generally isn't possible between two servers running vastly different versions of Postgres.
+Choose the replication mode according to what you need:
 
-As such, we cannot establish replication between servers running different major release levels (e.g. 16 and 18). Though running replication between different minor release levels (e.g. 18.0 and 18.1) should work (because Postgres has a policy not to make changes to disk formats between minor releases), there are also cases where this won't work.
+- **Streaming** keeps a physical replica for availability or read traffic. The source and replica must run the same PostgreSQL major version. Use the same patch version where possible.
+- **Logical** copies table data and then replicates row changes. Use it to migrate between database groups, including across major versions. Both servers must run **PostgreSQL 10 or later**. You can skip major versions: for example, a PostgreSQL 19 replica can follow a PostgreSQL 17 source.
 
-For example, if you setup replication between a master (on 16) and a replica (18), you may see this error on the replica server:
+The version floor is not a guarantee that every downgrade works. The older server must support the source schema and extensions. For a newer source and an older target, both servers also need patched PostgreSQL tools: 13.22+, 14.19+, 15.14+, 16.10+, 17.6+, or a later major version. PostgreSQL 10–12 cannot be downgrade targets.
 
-```bash
-FATAL:  database files are incompatible with server
-DETAIL:  The data directory was initialized by Postgres version 16, which is not compatible with this version 18.x.
-```
+### Upgrade with logical replication
 
-In this case, you need to upgrade the data and libraries of the master server (16) with [pg_upgrade](https://www.postgresql.org/docs/current/pgupgrade.html) before starting the replication.
+1. Create a separate, empty database group on the target version. If the dashboard asks you to update the PostgreSQL configuration template, run **Enable support for PostgreSQL logical replication** from **Application Updates** on the affected application. Save custom configuration settings first and reapply them afterwards: the update replaces the template.
+2. On the target server, open **Configure Replication**, select **Logical**, and choose the source. Plan for a restart of the source database. Cloud 66 recreates target databases that match the application database names, both during setup and on resync.
+3. Let the initial copy finish. Your application can keep writing to the source while the replica catches up. Avoid schema migrations during this time: logical replication copies row changes, not schema changes. Each application table needs a primary key or a usable replica identity.
+4. To switch, pause writes on the source and wait for the replica to catch up. Choose **Disable replication** on the target, not **Promote**. Check the operation log confirms the data is complete before pointing your application at the new database and resuming writes.
+
+Logical replication covers the application's main database and its Solid Cache, Solid Queue and Solid Cable databases, if present. It does not copy every database on the server. Use streaming replication for long-term replicas and cascading chains; a source cannot mix streaming and logical replicas.
 
 ## Cascading replication for Postgres
 
