@@ -54,18 +54,27 @@ The top-level `postgresql: configuration:` form applies **only** to the group na
 
 ## Replicating data between Postgres versions
 
-When you initiate replication between two Postgres databases on Cloud 66, we setup [streaming replication](https://wiki.postgresql.org/wiki/Streaming_Replication) between the master and replica servers. Streaming replication is based on [log shipping](https://www.postgresql.org/docs/current/warm-standby/) between servers, which generally isn't possible between two servers running vastly different versions of Postgres.
+Choose the replication mode according to what you need:
 
-As such, we cannot establish replication between servers running different major release levels (e.g. 16 and 18). Though running replication between different minor release levels (e.g. 18.0 and 18.1) should work (because Postgres has a policy not to make changes to disk formats between minor releases), there are also cases where this won't work.
+- **Streaming** keeps a physical replica for availability or read traffic. The source and replica must run the same PostgreSQL major version. Use the same patch version where possible.
+- **Logical** copies table data and then replicates row changes. Use it for a short-term upgrade from **PostgreSQL 10 or later** to a newer major version in a separate database group. You can skip major versions: for example, a PostgreSQL 17 source can replicate directly to a PostgreSQL 19 target.
 
-For example, if you setup replication between a master (on 16) and a replica (18), you may see this error on the replica server:
+<Callout type="info" title="Use streaming replication for long-term replicas">
+Cloud 66 copies the schema when you set up logical replication. After that, PostgreSQL sends changes to table rows, not changes to their definitions. For example, an update to a customer’s address is replicated, but adding an address column is not. Creating or changing an index, view, function or stored procedure is not replicated either. Hold off on schema migrations until after the switch: if a row no longer fits the target table, replication can stop.
 
-```bash
-FATAL:  database files are incompatible with server
-DETAIL:  The data directory was initialized by Postgres version 16, which is not compatible with this version 18.x.
-```
+PostgreSQL large objects are not replicated. If your application uses them, plan a separate transfer and verify it before switching. Sequence counters are not continuously mirrored either: generated ID values arrive with their rows, and Cloud 66 attempts to advance the counters when you disable replication. Check the operation log for sequence warnings before allowing writes on the new database.
 
-In this case, you need to upgrade the data and libraries of the master server (16) with [pg_upgrade](https://www.postgresql.org/docs/current/pgupgrade.html) before starting the replication.
+For an ongoing read replica or a failover standby, use streaming replication on the same major version instead. See [PostgreSQL’s logical replication restrictions](https://www.postgresql.org/docs/19/logical-replication-restrictions.html).
+</Callout>
+
+### Upgrade with logical replication
+
+1. Create a separate, empty database group on the target version. If the dashboard asks you to update the PostgreSQL configuration template, run **Enable support for PostgreSQL logical replication** from **Application Updates** on the affected application. Save custom configuration settings first and reapply them afterwards: the update replaces the template.
+2. On the target server, open **Configure Replication**, select **Logical**, and choose the source. Plan for a restart of the source database. Cloud 66 recreates target databases that match the application database names, both during setup and on resync.
+3. Let the initial copy finish. Your application can keep writing to the source while the replica catches up. Each application table needs a primary key or a usable replica identity.
+4. To switch, pause writes on the source and wait for the replica to catch up. Choose **Disable replication** on the target, not **Promote**. Check the operation log confirms the data is complete before pointing your application at the new database and resuming writes.
+
+Logical replication covers the application's main database and its Solid Cache, Solid Queue and Solid Cable databases, if present. It does not copy every database on the server. Use streaming replication for long-term replicas and cascading chains; a source cannot mix streaming and logical replicas.
 
 ## Cascading replication for Postgres
 

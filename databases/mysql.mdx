@@ -47,9 +47,13 @@ If you don't specify a version, Cloud 66 uses the most recent version it support
 
 ## Replicating data between MySQL versions
 
-When you initiate replication between two MySQL databases on Cloud 66, we set up streaming replication between the primary and replica servers. Streaming replication relies on a compatible binary log format between the two servers, which generally isn't possible between two servers running vastly different versions of MySQL.
+MySQL replication normally uses the same release series on both servers. For upgrades, Cloud 66 supports one exception: a **MySQL 8.0 source can stream changes to a MySQL 8.4 replica** in a separate database group. Replication does not run in reverse.
 
-As such, we cannot establish replication between servers running different major release levels (e.g. 5.7 and 8.0). Replication between different minor release levels (e.g. 8.0.32 and 8.0.36) should work, but you should run matching versions wherever possible.
+## Upgrading from MySQL 8.0 to 8.4 by replication
+
+1. Check that the 8.0 source has a [managed backup](/:product/:version?/databases/database-backups). Create a new, empty 8.4 group with `mysql_native_password` enabled (the default) and access to `repo.percona.com`.
+2. On the 8.4 server, open **Configure Replication** and select the 8.0 source. Setup replaces the target’s data with a copy of the source. The replica then follows changes written to 8.0.
+3. When you’re ready to switch, pause writes on 8.0 and verify that the replica has caught up. Disable replication on 8.4, select **Make Default** on the new group, and redeploy your application before resuming writes.
 
 ## Cascading replication for MySQL
 

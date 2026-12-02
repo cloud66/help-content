@@ -4,7 +4,9 @@ title: Configuring database replication
 
 ## Overview
 
-Database replication involves configuring a master and replica database architecture, whereby the replica is an exact copy of the master at all times. This feature is supported for MySQL, Postgres, Redis and MongoDB.
+A replica copies data from a source database and follows its changes. It can lag behind the source. Cloud 66 supports replication for MySQL, Postgres, Redis and MongoDB.
+
+For version upgrades, use separate database groups. A **MySQL 8.4 replica can follow an 8.0 source**, but not the reverse. For Postgres, **streaming** requires the same major version. Use [logical replication](/:product/:version?/databases/postgresql#upgrade-with-logical-replication) to upgrade from **PostgreSQL 10 or later** to a newer major version.
 
 For MySQL, Postgres and Redis you can also build a [cascading topology](#cascading-replication) where a replica streams from another replica rather than directly from the master.
 
@@ -31,7 +33,9 @@ Replication between different applications is not supported for MongoDB.
 
 ## How it works
 
-When you start replicating your database, the Cloud 66 will do the following:
+PostgreSQL logical replication starts with a schema and table copy instead of restoring a full server backup. Use it for a short-term database upgrade, not a long-term standby: after setup, changes to table and stored procedure definitions are not copied. For an ongoing read replica or failover standby, use streaming replication on the same PostgreSQL major version. Follow the [logical replication guide](/:product/:version?/databases/postgresql#upgrade-with-logical-replication) for setup and cutover.
+
+For backup-based replication, Cloud 66 takes these steps:
 
 1. Take a full backup of the master database server in your source application.
 2. Configure a secondary database to be a replica of the source database
@@ -74,9 +78,9 @@ Create a new [database group](/:product/:version?/databases/attaching-multiple-d
 This is the recommended approach for almost every use case, because it gives you:
 
 - **Enable and disable replication on demand** — replication is a relationship between two groups, not a structural property of one of them.
-- **Safe, reversible promotion via *Make Default*** — switching which group is the default just repoints your root environment variables (e.g. `MYSQL_ADDRESS`) at the new group. Nothing is destroyed and you can switch back at any time. See [setting a default group](/:product/:version?/databases/attaching-multiple-databases#understanding-default-database-groups).
+- **Switch the default group with *Make Default*** — switching which group is the default just repoints your root environment variables (e.g. `MYSQL_ADDRESS`) at the new group. Switching the default does not copy new writes back to the old group. See [setting a default group](/:product/:version?/databases/attaching-multiple-databases#understanding-default-database-groups).
 - **[Cascading chains](#cascading-replication)** — A &rarr; B &rarr; C topologies are built from between-group hops.
-- **Independent versions and configuration** — each group can run a different engine version (use a [manifest file](/:product/:version?/databases/attaching-multiple-databases#specifying-database-groups-via-manifest) to control name, version, and engine).
+- **Independent versions and configuration** — each group can run a different engine version (use a [manifest file](/:product/:version?/databases/attaching-multiple-databases#specifying-database-groups-via-manifest) to control name, version, and engine). Which versions can replicate with each other depends on the database. For MySQL, see [replicating data between MySQL versions](/:product/:version?/databases/mysql#replicating-data-between-mysql-versions): a MySQL 8.4 group can replicate from an 8.0 group, which is how you [upgrade MySQL by replication](/:product/:version?/databases/mysql#upgrading-from-mysql-80-to-84-by-replication).
 
 The full walkthrough — including the manifest snippet for naming and versioning a new group — lives in the [database groups guide](/:product/:version?/databases/attaching-multiple-databases#replicating-data-between-database-groups). The short version:
 
@@ -161,7 +165,7 @@ When you configure replication on a target server, the **Source Database** picke
 
 - **Maximum chain depth: 16 hops.** Cloud 66 refuses to enable replication that would create a chain longer than 16 servers.
 - **No cycles.** A server cannot become a replica of one of its own downstream replicas.
-- **PostgreSQL 12 or later is required for cascading.** Older PostgreSQL versions are blocked at validation time. MySQL and Redis have no version restriction beyond what Cloud 66 already supports.
+- **PostgreSQL cascading requires streaming replication and PostgreSQL 12 or later.** Older PostgreSQL versions are blocked at validation time. MySQL and Redis have no version restriction beyond what Cloud 66 already supports.
 
 ### Stopping an intermediate from being a replica
 
