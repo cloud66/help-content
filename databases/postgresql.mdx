@@ -57,9 +57,7 @@ The top-level `postgresql: configuration:` form applies **only** to the group na
 Choose the replication mode according to what you need:
 
 - **Streaming** keeps a physical replica for availability or read traffic. The source and replica must run the same PostgreSQL major version. Use the same patch version where possible.
-- **Logical** copies table data and then replicates row changes. Use it as a short-term upgrade path between database groups, including across major versions. Both servers must run **PostgreSQL 10 or later**. You can skip major versions: for example, a PostgreSQL 19 replica can follow a PostgreSQL 17 source.
-
-The version floor is not a guarantee that every downgrade works. The older server must support the source schema and extensions. For a newer source and an older target, both servers also need patched PostgreSQL tools: 13.22+, 14.19+, 15.14+, 16.10+, 17.6+, or a later major version. PostgreSQL 10–12 cannot be downgrade targets.
+- **Logical** copies table data and then replicates row changes. Use it for a short-term upgrade from **PostgreSQL 10 or later** to a newer major version in a separate database group. You can skip major versions: for example, a PostgreSQL 17 source can replicate directly to a PostgreSQL 19 target.
 
 <Callout type="info" title="Use streaming replication for long-term replicas">
 Cloud 66 copies the schema when you set up logical replication. After that, PostgreSQL sends changes to table rows, not changes to their definitions. For example, an update to a customer’s address is replicated, but adding an address column is not. Creating or changing an index, view, function or stored procedure is not replicated either. Hold off on schema migrations until after the switch: if a row no longer fits the target table, replication can stop.

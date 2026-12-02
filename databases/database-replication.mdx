@@ -6,7 +6,7 @@ title: Configuring database replication
 
 A replica copies data from a source database and follows its changes. It can lag behind the source. Cloud 66 supports replication for MySQL, Postgres, Redis and MongoDB.
 
-For version upgrades, use separate database groups. A **MySQL 8.4 replica can follow an 8.0 source**, but not the reverse. For Postgres, **streaming** requires the same major version; **logical** can replicate across major versions when both servers run **PostgreSQL 10 or later**, subject to [schema and downgrade limits](/:product/:version?/databases/postgresql#replicating-data-between-postgres-versions).
+For version upgrades, use separate database groups. A **MySQL 8.4 replica can follow an 8.0 source**, but not the reverse. For Postgres, **streaming** requires the same major version. Use [logical replication](/:product/:version?/databases/postgresql#upgrade-with-logical-replication) to upgrade from **PostgreSQL 10 or later** to a newer major version.
 
 For MySQL, Postgres and Redis you can also build a [cascading topology](#cascading-replication) where a replica streams from another replica rather than directly from the master.
 
