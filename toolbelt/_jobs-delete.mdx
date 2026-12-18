@@ -16,8 +16,8 @@ $ cx jobs delete --stack <application name> [--yes] <job name>|<job UID>
 
 | Argument | Required? | Default | Description |
 |  ---  |  ---  |  ---  |  ---  |
-| `--stack, -s <application name>` | yes | — | Full or partial name of the application |
-| `--environment, -e <environment>` | no | — | Full or partial environment of the application |
+| `--stack, -s <application name>` | yes | — | Full or partial name of the application. Must be exact with `--yes` |
+| `--environment, -e <environment>` | no | — | Full or partial environment of the application. Must be exact with `--yes` |
 | `--yes, -y` | no | false | Answer yes to confirmations |
 | `<job name>\|<job UID>` | yes | — | Exact name or UID of the job, as shown by `cx jobs list` |
 
