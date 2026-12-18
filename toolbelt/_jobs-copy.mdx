@@ -1,0 +1,34 @@
+---
+category: toolbelt
+title: jobs copy
+alias: job copy
+products: ['rails', 'deploy']
+excludeVersions: ['3']
+---
+
+Copies one job to another application. Both applications must be of the same kind and in the same account. The copy keeps the name, schedule and parameters of the job, and stays paused if the job was paused.
+
+A job is never overwritten. To replace a job that already exists on the other application, [delete it](/:product/:version?/toolbelt/_jobs-delete) there first. Database backup jobs can't be copied.
+
+```shell
+$ cx jobs copy --stack <application name> --to-stack <application name> [--to-server <server name>|<server UID>|<server ip>] <job name>|<job UID>
+```
+
+#### Options
+
+| Argument | Required? | Default | Description |
+|  ---  |  ---  |  ---  |  ---  |
+| `--stack, -s <application name>` | yes | — | Full or partial name of the application to copy the job from |
+| `--environment, -e <environment>` | no | — | Full or partial environment of the application to copy the job from |
+| `--to-stack <application name>` | yes | — | Full or partial name of the application to copy the job to |
+| `--to-environment <environment>` | no | — | Full or partial environment of the application to copy the job to |
+| `--to-server <server name>\|<server UID>\|<server ip>` | no | — | Exact name, UID or IP address of the server that will run the job. Required for a server job if more than one server can run it |
+| `<job name>\|<job UID>` | yes | — | Exact name or UID of the job, as shown by `cx jobs list` |
+
+#### Examples
+
+```shell
+$ cx jobs copy -s my-app --to-stack my-other-app nightly-cleanup
+$ cx jobs copy -s my-app -e production --to-stack my-app --to-environment staging nightly-cleanup
+$ cx jobs copy -s my-app --to-stack my-other-app --to-server orca nightly-cleanup
+```
